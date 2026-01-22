@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Container, Row, Col, Card, Button, Badge, Spinner, Alert, Modal, Form } from 'react-bootstrap';
-import { FiCalendar, FiMapPin, FiClock, FiUsers, FiUserPlus } from 'react-icons/fi';
+import { FiCalendar, FiMapPin, FiClock, FiUsers, FiUserPlus, FiTarget, FiZap, FiArrowLeft } from 'react-icons/fi';
 import api from '../utils/api';
 import { useAuth } from '../context/AuthContext';
 
@@ -18,7 +18,8 @@ const ParticipantEventBrowser = () => {
     const [formData, setFormData] = useState({
         groupName: '',
         groupId: '',
-        name: '',
+        fullName: '',
+        phone: '',
         email: user?.email || '',
         institute: '',
         department: '',
@@ -39,7 +40,7 @@ const ParticipantEventBrowser = () => {
                 setEvents(data.data.events || data.data);
             }
         } catch (err) {
-            setError(err.response?.data?.message || 'Failed to fetch events');
+            setError(err.response?.data?.message || 'Failed to detect active event signals.');
         } finally {
             setLoading(false);
         }
@@ -52,7 +53,7 @@ const ParticipantEventBrowser = () => {
                 setInstitutes(data.data.institutes || data.data);
             }
         } catch (err) {
-            console.error('Failed to fetch institutes');
+            console.error('Failed to sync institute grid');
         }
     };
 
@@ -65,7 +66,7 @@ const ParticipantEventBrowser = () => {
                     setDepartments(data.data);
                 }
             } catch (err) {
-                console.error('Failed to fetch departments');
+                console.error('Failed to fetch division protocols');
             }
         } else {
             setDepartments([]);
@@ -76,7 +77,7 @@ const ParticipantEventBrowser = () => {
         setSelectedEvent(event);
         setFormData({
             ...formData,
-            name: user?.username || '',
+            fullName: user?.username || '',
             email: user?.email || ''
         });
 
@@ -87,7 +88,7 @@ const ParticipantEventBrowser = () => {
                 setGroups(data.data);
             }
         } catch (err) {
-            console.error('Failed to fetch groups');
+            console.error('Failed to fetch tactical squads');
         }
 
         setShowModal(true);
@@ -95,16 +96,17 @@ const ParticipantEventBrowser = () => {
 
     const handleSubmit = async () => {
         const errors = {};
-        if (!formData.name.trim()) errors.name = 'Name is required';
-        if (!formData.email.trim()) errors.email = 'Email is required';
-        if (!formData.institute) errors.institute = 'Institute is required';
-        if (!formData.department) errors.department = 'Department is required';
+        if (!formData.fullName.trim()) errors.fullName = 'Agent name required';
+        if (!formData.phone.trim()) errors.phone = 'Contact number required';
+        if (!formData.email.trim()) errors.email = 'Comm link required';
+        if (!formData.institute) errors.institute = 'Deployment base required';
+        if (!formData.department) errors.department = 'Division identifier required';
 
         if (registrationType === 'new' && !formData.groupName.trim()) {
-            errors.groupName = 'Group name is required';
+            errors.groupName = 'Squad designation required';
         }
         if (registrationType === 'existing' && !formData.groupId) {
-            errors.groupId = 'Please select a group';
+            errors.groupId = 'Tactical group selection required';
         }
 
         if (Object.keys(errors).length > 0) {
@@ -128,20 +130,23 @@ const ParticipantEventBrowser = () => {
 
             // Add participant to group
             const participantRes = await api.post(`/groups/${groupId}/participants`, {
-                name: formData.name,
+                fullName: formData.fullName,
                 email: formData.email,
+                phone: formData.phone,
                 institute: formData.institute,
                 department: formData.department,
+                user: user?._id || user?.id,
                 isGroupLeader: registrationType === 'new' ? true : formData.isGroupLeader
             });
 
             if (participantRes.data.success) {
-                alert('Successfully registered for the event!');
+                alert('Mission accepted! Deployment protocol confirmed.');
                 setShowModal(false);
                 setFormData({
                     groupName: '',
                     groupId: '',
-                    name: '',
+                    fullName: '',
+                    phone: '',
                     email: user?.email || '',
                     institute: '',
                     department: '',
@@ -149,107 +154,116 @@ const ParticipantEventBrowser = () => {
                 });
             }
         } catch (err) {
-            setFormErrors({ general: err.response?.data?.message || 'Registration failed' });
+            setFormErrors({ general: err.response?.data?.message || 'Deployment protocol failed' });
         }
     };
 
     if (loading) return (
         <Container className="text-center py-5">
-            <Spinner animation="border" variant="primary" />
-            <p className="mt-2 text-muted">Loading events...</p>
+            <Spinner animation="grow" variant="primary" />
+            <p className="mt-4 text-muted fw-bold text-uppercase small ls-2">Scanning event horizon...</p>
         </Container>
     );
 
-    if (error) return <Alert variant="danger" className="m-3">{error}</Alert>;
+    if (error) return <Alert variant="danger" className="glass-panel border-danger border-opacity-20 text-danger bg-danger bg-opacity-10 m-4">{error}</Alert>;
 
     return (
-        <Container fluid className="py-4">
+        <Container fluid className="py-2 animate-fade-in">
             <div className="mb-5">
-                <h1 className="fw-bold display-6 mb-1">Browse <span className="text-gradient">Events</span></h1>
-                <p className="text-muted">Register for upcoming events and competitions</p>
+                <Badge bg="transparent" className="border border-opacity-25 px-3 py-2 mb-3 rounded-pill text-uppercase fw-bold ls-1" style={{ color: 'var(--accent-primary)', borderColor: 'var(--accent-primary)' }}>
+                    Mission Radar
+                </Badge>
+                <h1 className="fw-bold display-5 text-white mb-2">Available <span className="text-gradient">Operations</span></h1>
+                <p className="text-muted mb-0 ls-1">Select an operational sector to begin your tactical deployment.</p>
             </div>
 
             <Row className="g-4">
                 {events.length > 0 ? events.map(event => (
                     <Col key={event._id} md={6} lg={4}>
-                        <Card className="glass-panel border-0 h-100 shadow-sm hover-lift">
+                        <Card className="glass-panel border-0 h-100 shadow-lg hover-lift">
                             <Card.Body className="p-4">
-                                <div className="d-flex justify-content-between align-items-start mb-3">
-                                    <Badge bg="soft-gold" className="text-gold-accent px-3 py-2">{event.category}</Badge>
-                                    <Badge bg="soft-green" className="text-emerald-green px-3 py-2">
-                                        <FiUsers className="me-1" /> {event.maxGroupsAllowed} teams
+                                <div className="d-flex justify-content-between align-items-start mb-4">
+                                    <Badge bg="transparent" className="px-3 py-2 text-uppercase ls-1 small border" style={{ borderColor: 'var(--accent-primary)', color: 'var(--accent-primary)' }}>{event.category}</Badge>
+                                    <Badge bg="transparent" className="border border-white border-opacity-10 text-muted px-3 py-2 rounded-pill">
+                                        <FiUsers className="me-1" /> {event.maxGroupsAllowed} Slots
                                     </Badge>
                                 </div>
-                                <h5 className="fw-bold mb-3">{event.title}</h5>
-                                <p className="text-muted small mb-4">{event.description?.substring(0, 100)}...</p>
+                                <h4 className="fw-bold text-white mb-3">{event.title}</h4>
+                                <p className="text-muted-custom small mb-4 line-clamp-3">{event.description}</p>
 
-                                <div className="mb-2 small text-muted">
-                                    <FiCalendar className="me-2 text-gold-accent" />
-                                    {new Date(event.date).toLocaleDateString()}
-                                </div>
-                                <div className="mb-2 small text-muted">
-                                    <FiClock className="me-2 text-gold-accent" />
-                                    {event.time}
-                                </div>
-                                <div className="mb-4 small text-muted">
-                                    <FiMapPin className="me-2 text-gold-accent" />
-                                    {event.location}
+                                <div className="logistic-grid mb-4">
+                                    <div className="logistic-item-mini">
+                                        <FiCalendar style={{ color: 'var(--accent-primary)' }} />
+                                        <span>{new Date(event.date).toLocaleDateString()}</span>
+                                    </div>
+                                    <div className="logistic-item-mini">
+                                        <FiClock style={{ color: 'var(--accent-primary)' }} />
+                                        <span>{event.time}</span>
+                                    </div>
+                                    <div className="logistic-item-mini">
+                                        <FiMapPin style={{ color: 'var(--accent-primary)' }} />
+                                        <span>{event.location}</span>
+                                    </div>
                                 </div>
 
                                 <Button
-                                    variant="primary"
-                                    className="w-100 fw-bold py-2"
+                                    className="btn-primary w-100 fw-bold py-3 border-0 mt-auto d-flex align-items-center justify-content-center gap-2"
                                     onClick={() => handleRegisterClick(event)}
                                 >
-                                    <FiUserPlus className="me-2" /> Register Now
+                                    <FiUserPlus /> DEPLOY AGENT
                                 </Button>
                             </Card.Body>
                         </Card>
                     </Col>
                 )) : (
                     <Col>
-                        <Alert variant="info">No events available at the moment.</Alert>
+                        <div className="glass-panel text-center py-5 border-white border-opacity-5">
+                            <FiTarget size={48} className="text-muted mb-4 opacity-25" />
+                            <h3 className="text-white-50">No Operations Detected</h3>
+                            <p className="text-muted">The mission radar is currently clear. Stand by for future signals.</p>
+                        </div>
                     </Col>
                 )}
             </Row>
 
             {/* Registration Modal */}
-            <Modal show={showModal} onHide={() => setShowModal(false)} centered size="lg">
-                <Modal.Header closeButton className="border-0 pb-0">
-                    <Modal.Title className="fw-bold">Register for {selectedEvent?.title}</Modal.Title>
+            <Modal show={showModal} onHide={() => setShowModal(false)} centered size="lg" contentClassName="glass-modal">
+                <Modal.Header closeButton className="border-bottom border-white border-opacity-10 px-4 py-3">
+                    <Modal.Title className="fw-bold text-white h4 mb-0">Deployment: {selectedEvent?.title}</Modal.Title>
                 </Modal.Header>
-                <Modal.Body className="pt-4">
-                    <Form>
+                <Modal.Body className="p-4">
+                    <Form className="dark-form">
                         {/* Registration Type Selection */}
-                        <div className="mb-4 p-3 bg-light rounded-3">
-                            <Form.Label className="fw-bold text-muted small mb-3">Registration Type</Form.Label>
-                            <div className="d-flex gap-3">
+                        <div className="mb-4 p-4 rounded-4 bg-white bg-opacity-5 border border-white border-opacity-10">
+                            <Form.Label className="fw-bold text-primary small text-uppercase ls-2 mb-3">Protocol Selection</Form.Label>
+                            <div className="d-flex gap-5">
                                 <Form.Check
                                     type="radio"
-                                    label="Create New Group"
+                                    label="Initialize New Squad"
                                     name="registrationType"
                                     checked={registrationType === 'new'}
                                     onChange={() => setRegistrationType('new')}
-                                    className="fw-bold"
+                                    className="custom-check"
                                 />
                                 <Form.Check
                                     type="radio"
-                                    label="Join Existing Group"
+                                    label="Link to Active Squad"
                                     name="registrationType"
                                     checked={registrationType === 'existing'}
                                     onChange={() => setRegistrationType('existing')}
-                                    className="fw-bold"
+                                    className="custom-check"
                                 />
                             </div>
                         </div>
 
                         {/* Group Selection/Creation */}
                         {registrationType === 'new' ? (
-                            <Form.Group className="mb-3">
-                                <Form.Label className="fw-bold text-muted small">Group Name</Form.Label>
+                            <Form.Group className="mb-4">
+                                <Form.Label>Squad Designation (Group Name)</Form.Label>
                                 <Form.Control
+                                    className="glass-input"
                                     type="text"
-                                    placeholder="e.g. Team Awesome"
+                                    placeholder="e.g. Phoenix Protocol"
                                     value={formData.groupName}
                                     onChange={(e) => setFormData({ ...formData, groupName: e.target.value })}
                                     isInvalid={!!formErrors.groupName}
@@ -257,14 +271,15 @@ const ParticipantEventBrowser = () => {
                                 <Form.Control.Feedback type="invalid">{formErrors.groupName}</Form.Control.Feedback>
                             </Form.Group>
                         ) : (
-                            <Form.Group className="mb-3">
-                                <Form.Label className="fw-bold text-muted small">Select Group</Form.Label>
+                            <Form.Group className="mb-4">
+                                <Form.Label>Identify Tactical Group</Form.Label>
                                 <Form.Select
+                                    className="glass-input"
                                     value={formData.groupId}
                                     onChange={(e) => setFormData({ ...formData, groupId: e.target.value })}
                                     isInvalid={!!formErrors.groupId}
                                 >
-                                    <option value="">Choose a group...</option>
+                                    <option value="">Scan for active squads...</option>
                                     {groups.map(group => (
                                         <option key={group._id} value={group._id}>{group.name}</option>
                                     ))}
@@ -273,24 +288,31 @@ const ParticipantEventBrowser = () => {
                             </Form.Group>
                         )}
 
+                        <div className="divider-glow mb-4"></div>
+
                         {/* Participant Details */}
-                        <Row>
-                            <Col md={6}>
-                                <Form.Group className="mb-3">
-                                    <Form.Label className="fw-bold text-muted small">Your Name</Form.Label>
+                        <Row className="g-4">
+                            <Col md={12}>
+                                <Form.Group className="mb-4">
+                                    <Form.Label>Agent Callsign (Full Name)</Form.Label>
                                     <Form.Control
+                                        className="glass-input"
                                         type="text"
-                                        value={formData.name}
-                                        onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                                        isInvalid={!!formErrors.name}
+                                        value={formData.fullName}
+                                        onChange={(e) => setFormData({ ...formData, fullName: e.target.value })}
+                                        isInvalid={!!formErrors.fullName}
                                     />
-                                    <Form.Control.Feedback type="invalid">{formErrors.name}</Form.Control.Feedback>
+                                    <Form.Control.Feedback type="invalid">{formErrors.fullName}</Form.Control.Feedback>
                                 </Form.Group>
                             </Col>
+                        </Row>
+
+                        <Row className="g-4">
                             <Col md={6}>
-                                <Form.Group className="mb-3">
-                                    <Form.Label className="fw-bold text-muted small">Email</Form.Label>
+                                <Form.Group className="mb-4">
+                                    <Form.Label>Comm Link (Email)</Form.Label>
                                     <Form.Control
+                                        className="glass-input"
                                         type="email"
                                         value={formData.email}
                                         onChange={(e) => setFormData({ ...formData, email: e.target.value })}
@@ -299,18 +321,32 @@ const ParticipantEventBrowser = () => {
                                     <Form.Control.Feedback type="invalid">{formErrors.email}</Form.Control.Feedback>
                                 </Form.Group>
                             </Col>
+                            <Col md={6}>
+                                <Form.Group className="mb-4">
+                                    <Form.Label>Contact Number (Phone)</Form.Label>
+                                    <Form.Control
+                                        className="glass-input"
+                                        type="text"
+                                        value={formData.phone}
+                                        onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+                                        isInvalid={!!formErrors.phone}
+                                    />
+                                    <Form.Control.Feedback type="invalid">{formErrors.phone}</Form.Control.Feedback>
+                                </Form.Group>
+                            </Col>
                         </Row>
 
-                        <Row>
+                        <Row className="g-4">
                             <Col md={6}>
-                                <Form.Group className="mb-3">
-                                    <Form.Label className="fw-bold text-muted small">Institute</Form.Label>
+                                <Form.Group className="mb-4">
+                                    <Form.Label>Base Organization (Institute)</Form.Label>
                                     <Form.Select
+                                        className="glass-input"
                                         value={formData.institute}
                                         onChange={(e) => handleInstituteChange(e.target.value)}
                                         isInvalid={!!formErrors.institute}
                                     >
-                                        <option value="">Select Institute</option>
+                                        <option value="">Identify Base...</option>
                                         {institutes.map(inst => (
                                             <option key={inst._id} value={inst._id}>{inst.name}</option>
                                         ))}
@@ -319,14 +355,15 @@ const ParticipantEventBrowser = () => {
                                 </Form.Group>
                             </Col>
                             <Col md={6}>
-                                <Form.Group className="mb-3">
-                                    <Form.Label className="fw-bold text-muted small">Department</Form.Label>
+                                <Form.Group className="mb-4">
+                                    <Form.Label>Sector Division (Department)</Form.Label>
                                     <Form.Select
+                                        className="glass-input"
                                         value={formData.department}
                                         onChange={(e) => setFormData({ ...formData, department: e.target.value })}
                                         isInvalid={!!formErrors.department}
                                     >
-                                        <option value="">Select Department</option>
+                                        <option value="">Identify Division...</option>
                                         {departments.map(dept => (
                                             <option key={dept._id} value={dept._id}>{dept.name}</option>
                                         ))}
@@ -337,26 +374,42 @@ const ParticipantEventBrowser = () => {
                         </Row>
 
                         {registrationType === 'existing' && (
-                            <Form.Group className="mb-3">
+                            <Form.Group className="mb-4">
                                 <Form.Check
                                     type="checkbox"
-                                    label="I am the group leader"
+                                    label="Authorize as Squad Leader"
                                     checked={formData.isGroupLeader}
                                     onChange={(e) => setFormData({ ...formData, isGroupLeader: e.target.checked })}
+                                    className="custom-check"
                                 />
                             </Form.Group>
                         )}
 
-                        {formErrors.general && <Alert variant="danger" className="py-2 small">{formErrors.general}</Alert>}
+                        {formErrors.general && (
+                            <Alert variant="danger" className="mt-4 border-danger border-opacity-20 text-danger bg-danger bg-opacity-10 py-2 small">
+                                <FiZap className="me-2" /> {formErrors.general}
+                            </Alert>
+                        )}
                     </Form>
                 </Modal.Body>
-                <Modal.Footer className="border-0">
-                    <Button variant="light" onClick={() => setShowModal(false)}>Cancel</Button>
-                    <Button variant="primary" onClick={handleSubmit} className="px-4">
-                        Complete Registration
+                <Modal.Footer className="border-top border-white border-opacity-10 p-4">
+                    <Button variant="transparent" className="text-muted fw-bold" onClick={() => setShowModal(false)}>ABORT</Button>
+                    <Button onClick={handleSubmit} className="btn-primary px-5 fw-bold py-3 fs-5">
+                        CONFIRM DEPLOYMENT
                     </Button>
                 </Modal.Footer>
             </Modal>
+
+            <style dangerouslySetInnerHTML={{
+                __html: `
+                .text-muted-custom { color: #888; }
+                .line-clamp-3 { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+                .logistic-grid { display: grid; grid-template-columns: 1fr; gap: 8px; }
+                .logistic-item-mini { display: flex; align-items: center; gap: 10px; font-size: 0.85rem; color: #aaa; }
+                .ls-1 { letter-spacing: 1px; }
+                .ls-2 { letter-spacing: 2px; }
+                .divider-glow { height: 1px; background: linear-gradient(90deg, transparent, var(--accent-glow), transparent); }
+            `}} />
         </Container>
     );
 };

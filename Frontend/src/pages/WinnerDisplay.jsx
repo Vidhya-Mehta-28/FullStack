@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Container, Row, Col, Card, Button, Table, Modal, Form, Spinner, Alert, Badge } from 'react-bootstrap';
-import { FiAward, FiStar, FiUser, FiPlus, FiEdit2, FiTrash2, FiClock } from 'react-icons/fi';
+import { FiAward, FiStar, FiUser, FiPlus, FiEdit2, FiTrash2, FiClock, FiZap, FiArrowLeft, FiMoreVertical } from 'react-icons/fi';
 import api from '../utils/api';
 import { useAuth } from '../context/AuthContext';
 
@@ -50,7 +50,7 @@ const WinnerDisplay = () => {
                 setParticipants(pRes.data.data.participants || pRes.data.data);
             }
         } catch (err) {
-            setError(err.response?.data?.message || 'Failed to fetch results');
+            setError(err.response?.data?.message || 'Failed to sync victory records.');
         } finally {
             setLoading(false);
         }
@@ -91,17 +91,17 @@ const WinnerDisplay = () => {
                 fetchData();
             }
         } catch (err) {
-            alert(err.response?.data?.message || 'Action failed');
+            alert(err.response?.data?.message || 'Authorization failed or input error.');
         }
     };
 
     const handleDelete = async (id) => {
-        if (window.confirm('Are you sure you want to remove this winner record?')) {
+        if (window.confirm('Strike this champion from the records?')) {
             try {
                 await api.delete(`/winners/${id}`);
                 fetchData();
             } catch (err) {
-                alert(err.response?.data?.message || 'Delete failed');
+                alert(err.response?.data?.message || 'Purge failed');
             }
         }
     };
@@ -114,107 +114,111 @@ const WinnerDisplay = () => {
         const third = winners.find(w => w.rank === 3);
 
         return (
-            <Row className="justify-content-center align-items-end g-3 mt-4">
-                {/* 2nd Place */}
-                {second && (
-                    <Col xs={4} className="order-1">
-                        <div className="text-center">
-                            <div className="position-relative d-inline-block mb-2">
-                                <div className="rounded-circle d-flex align-items-center justify-content-center bg-white border border-light shadow-sm mx-auto" style={{ width: '60px', height: '60px' }}>
-                                    <span className="fw-bold text-muted fs-4">2</span>
-                                </div>
+            <div className="podium-container mt-5 mb-4 px-3">
+                <Row className="justify-content-center align-items-end g-0">
+                    {/* 2nd Place */}
+                    <Col xs={4} className="order-1 text-center">
+                        <div className="podium-step step-2 animate-fade-in-up delay-1">
+                            <div className="avatar-glass silver-border mb-3 mx-auto">
+                                <span className="rank-number">2</span>
                             </div>
-                            <h6 className="fw-bold text-dark mb-0 small text-truncate">{second.group?.name || second.participant?.name || 'N/A'}</h6>
-                            <small className="text-muted d-block">{second.prize}</small>
-                            <div className="mt-2 rounded-top" style={{ height: '60px', background: 'linear-gradient(to top, #C0C0C0, transparent)', opacity: 0.1 }}></div>
+                            <h6 className="winner-name text-white-50">{second?.group?.name || second?.participant?.fullName || second?.participant?.name || '---'}</h6>
+                            <div className="prize-badge silver-text small">{second?.prize || 'Silver Merit'}</div>
+                            <div className="podium-block silver-gradient mt-3"></div>
                         </div>
                     </Col>
-                )}
 
-                {/* 1st Place */}
-                {first && (
-                    <Col xs={4} className="order-2">
-                        <div className="text-center">
-                            <div className="position-relative d-inline-block mb-3">
-                                <FiAward size={40} className="text-gold-accent mb-2" />
-                                <div className="rounded-circle d-flex align-items-center justify-content-center bg-white border-2 border-gold-accent mx-auto shadow" style={{ width: '80px', height: '80px' }}>
-                                    <span className="fw-bold text-gold-accent fs-2">1</span>
-                                </div>
+                    {/* 1st Place */}
+                    <Col xs={4} className="order-2 text-center">
+                        <div className="podium-step step-1 animate-fade-in-up">
+                            <FiAward size={32} className="text-gold mb-2 pulse-animation" />
+                            <div className="avatar-glass gold-border mb-3 mx-auto">
+                                <span className="rank-number gold-text">1</span>
                             </div>
-                            <h5 className="fw-bold text-dark mb-0 text-truncate">{first.group?.name || first.participant?.name || 'N/A'}</h5>
-                            <small className="text-gold-accent fw-bold d-block">{first.prize}</small>
-                            <div className="mt-2 rounded-top" style={{ height: '80px', background: 'linear-gradient(to top, var(--gold-accent), transparent)', opacity: 0.15 }}></div>
+                            <h5 className="winner-name fw-bold text-white mb-1">{first?.group?.name || first?.participant?.fullName || first?.participant?.name || '---'}</h5>
+                            <div className="prize-badge gold-text fw-bold">{first?.prize || 'Grand Champion'}</div>
+                            <div className="podium-block gold-gradient mt-3"></div>
                         </div>
                     </Col>
-                )}
 
-                {/* 3rd Place */}
-                {third && (
-                    <Col xs={4} className="order-3">
-                        <div className="text-center">
-                            <div className="position-relative d-inline-block mb-2">
-                                <div className="rounded-circle d-flex align-items-center justify-content-center bg-white border border-light shadow-sm mx-auto" style={{ width: '60px', height: '60px' }}>
-                                    <span className="fw-bold text-muted fs-4" style={{ color: '#CD7F32' }}>3</span>
-                                </div>
+                    {/* 3rd Place */}
+                    <Col xs={4} className="order-3 text-center">
+                        <div className="podium-step step-3 animate-fade-in-up delay-2">
+                            <div className="avatar-glass bronze-border mb-3 mx-auto">
+                                <span className="rank-number">3</span>
                             </div>
-                            <h6 className="fw-bold text-dark mb-0 small text-truncate">{third.group?.name || third.participant?.name || 'N/A'}</h6>
-                            <small className="text-muted d-block">{third.prize}</small>
-                            <div className="mt-2 rounded-top" style={{ height: '50px', background: 'linear-gradient(to top, #CD7F32, transparent)', opacity: 0.1 }}></div>
+                            <h6 className="winner-name text-white-50">{third?.group?.name || third?.participant?.fullName || third?.participant?.name || '---'}</h6>
+                            <div className="prize-badge bronze-text small">{third?.prize || 'Bronze Merit'}</div>
+                            <div className="podium-block bronze-gradient mt-3"></div>
                         </div>
                     </Col>
-                )}
-            </Row>
+                </Row>
+            </div>
         );
     };
 
     return (
-        <Container className="py-5">
-            <div className="d-flex justify-content-between align-items-center mb-5">
-                <div className="text-center flex-grow-1">
-                    <h2 className="fw-bold display-5 text-gradient">Tournament Results</h2>
-                    <p className="text-muted text-uppercase letter-spacing-2 fw-bold small">Hall of Champions</p>
+        <Container className="py-5 animate-fade-in">
+            <div className="d-flex justify-content-between align-items-end mb-5 flex-wrap gap-4">
+                <div className="flex-grow-1">
+                    <Badge bg="transparent" className="border border-opacity-25 px-3 py-2 mb-3 rounded-pill text-uppercase fw-bold ls-1" style={{ color: 'var(--accent-primary)', borderColor: 'var(--accent-primary)' }}>
+                        Hall of Champions
+                    </Badge>
+                    <h1 className="fw-bold display-4 text-white mb-1">Tournament <span className="text-gradient">Legends</span></h1>
+                    <p className="text-white-50 mb-0 ls-1">Immortalizing excellence across every operational sector.</p>
                 </div>
                 {(user?.role === 'admin' || user?.role === 'coordinator') && (
-                    <Button variant="primary" className="d-flex align-items-center gap-2 shadow-sm text-white px-4 py-2" onClick={() => handleOpenModal()}>
-                        <FiPlus /> DECLARE WINNER
+                    <Button className="btn-primary d-flex align-items-center gap-2 px-4 shadow-lg border-0" onClick={() => handleOpenModal()}>
+                        <FiPlus /> DECLARE VICTORY
                     </Button>
                 )}
             </div>
 
             <Row xs={1} lg={2} className="g-4">
                 {loading ? (
-                    <Col xs={12} className="text-center py-5"><Spinner animation="border" /></Col>
+                    <Col xs={12} className="text-center py-5">
+                        <Spinner animation="grow" style={{ color: 'var(--accent-primary)' }} />
+                        <p className="mt-4 text-white-50 fw-bold text-uppercase small ls-2">Validating achievement logs...</p>
+                    </Col>
                 ) : eventResults.length > 0 ? eventResults.map((event, idx) => (
                     <Col key={idx}>
-                        <Card className="glass-card h-100 border-0 shadow-sm overflow-hidden">
-                            <Card.Header className="bg-transparent border-bottom border-light p-3 d-flex justify-content-between align-items-center">
-                                <h4 className="fw-bold text-dark mb-0">{event.eventName}</h4>
+                        <Card className="glass-panel h-100 border-0 overflow-hidden shadow-lg hover-lift">
+                            <Card.Header className="bg-white bg-opacity-5 border-bottom border-white border-opacity-10 p-4 d-flex justify-content-between align-items-center">
+                                <div>
+                                    <h4 className="fw-bold text-white mb-0">{event.eventName}</h4>
+                                    <div className="extra-small text-muted uppercase mt-1 ls-1"><FiZap className="me-1" style={{ color: 'var(--accent-primary)' }} /> Sector {idx + 1} finalized</div>
+                                </div>
                                 {(user?.role === 'admin' || user?.role === 'coordinator') && (
-                                    <Badge bg="light" className="text-muted border cursor-pointer" onClick={() => setShowModal(true)}>MNG</Badge>
+                                    <Button variant="transparent" className="p-0 text-muted" onClick={() => handleOpenModal()}>
+                                        <FiMoreVertical />
+                                    </Button>
                                 )}
                             </Card.Header>
-                            <Card.Body>
+                            <Card.Body className="p-0">
                                 {renderPodium(event.winners)}
+
                                 {(user?.role === 'admin' || user?.role === 'coordinator') && (
-                                    <div className="mt-4 border-top pt-3">
-                                        <Table size="sm" hover responsive className="mb-0 small">
+                                    <div className="p-4 bg-black bg-opacity-20">
+                                        <Table className="table-dark-custom mb-0 small">
                                             <thead>
                                                 <tr>
-                                                    <th>Rank</th>
-                                                    <th>Winner</th>
-                                                    <th>Prize</th>
-                                                    <th className="text-end">Actions</th>
+                                                    <th className="py-2">Rank</th>
+                                                    <th className="py-2">Victor</th>
+                                                    <th className="py-2">Bounty</th>
+                                                    <th className="text-end py-2">Ops</th>
                                                 </tr>
                                             </thead>
                                             <tbody>
-                                                {event.winners.map(w => (
-                                                    <tr key={w._id} style={{ verticalAlign: 'middle' }}>
-                                                        <td className="fw-bold">{w.rank}</td>
-                                                        <td className="text-muted">{w.group?.name || w.participant?.name}</td>
-                                                        <td className="text-gold-accent fw-bold">{w.prize}</td>
+                                                {event.winners.sort((a, b) => a.rank - b.rank).map(w => (
+                                                    <tr key={w._id}>
+                                                        <td className="fw-bold" style={{ color: 'var(--accent-primary)' }}>#{w.rank}</td>
+                                                        <td className="text-white">{w.group?.name || w.participant?.fullName || w.participant?.name}</td>
+                                                        <td className="fw-bold" style={{ color: 'var(--accent-secondary)' }}>{w.prize}</td>
                                                         <td className="text-end">
-                                                            <Button variant="link" size="sm" className="p-0 me-2" onClick={() => handleOpenModal(w)}><FiEdit2 size={12} /></Button>
-                                                            <Button variant="link" size="sm" className="p-0 text-danger" onClick={() => handleDelete(w._id)}><FiTrash2 size={12} /></Button>
+                                                            <div className="d-flex justify-content-end gap-2">
+                                                                <Button variant="link" className="p-0 text-muted hover-primary" onClick={() => handleOpenModal(w)}><FiEdit2 size={12} /></Button>
+                                                                <Button variant="link" className="p-0 text-danger" onClick={() => handleDelete(w._id)}><FiTrash2 size={12} /></Button>
+                                                            </div>
                                                         </td>
                                                     </tr>
                                                 ))}
@@ -226,68 +230,77 @@ const WinnerDisplay = () => {
                         </Card>
                     </Col>
                 )) : (
-                    <Col xs={12} className="text-center py-5 text-muted">No results declared yet.</Col>
+                    <Col xs={12} className="text-center py-5">
+                        <div className="glass-panel p-5">
+                            <FiAward size={64} className="text-white-50 mb-4 opacity-25" />
+                            <h3 className="text-white-50">Arena Empty</h3>
+                            <p className="text-white opacity-75">No tactical victories have been recorded for the current cycle.</p>
+                        </div>
+                    </Col>
                 )}
             </Row>
 
             {/* Winner CRUD Modal */}
-            <Modal show={showModal} onHide={() => setShowModal(false)} centered>
-                <Modal.Header closeButton className="border-0 pb-0">
-                    <Modal.Title className="fw-bold">{editMode ? 'Edit Result' : 'Declare Result'}</Modal.Title>
+            <Modal show={showModal} onHide={() => setShowModal(false)} centered contentClassName="glass-modal">
+                <Modal.Header closeButton className="border-bottom border-white border-opacity-10 px-4 py-3">
+                    <Modal.Title className="fw-bold text-white h4 mb-0">
+                        {editMode ? 'Refine Victory Record' : 'Log New Achievement'}
+                    </Modal.Title>
                 </Modal.Header>
-                <Modal.Body className="pt-4">
-                    <Form>
-                        <Form.Group className="mb-3">
-                            <Form.Label className="fw-bold text-muted small">Event</Form.Label>
-                            <Form.Select value={formData.event} onChange={(e) => setFormData({ ...formData, event: e.target.value })}>
-                                <option value="">Select Event</option>
+                <Modal.Body className="p-4">
+                    <Form className="dark-form">
+                        <Form.Group className="mb-4">
+                            <Form.Label>Target Event</Form.Label>
+                            <Form.Select className="glass-input" value={formData.event} onChange={(e) => setFormData({ ...formData, event: e.target.value })}>
+                                <option value="">Select Operational Sector</option>
                                 {events.map(e => <option key={e._id} value={e._id}>{e.title}</option>)}
                             </Form.Select>
                         </Form.Group>
-                        <Row>
+                        <Row className="g-4">
                             <Col md={6}>
-                                <Form.Group className="mb-3">
-                                    <Form.Label className="fw-bold text-muted small">Rank</Form.Label>
-                                    <Form.Select value={formData.rank} onChange={(e) => setFormData({ ...formData, rank: parseInt(e.target.value) })}>
-                                        <option value={1}>1st Place</option>
-                                        <option value={2}>2nd Place</option>
-                                        <option value={3}>3rd Place</option>
+                                <Form.Group className="mb-4">
+                                    <Form.Label>Standing (Rank)</Form.Label>
+                                    <Form.Select className="glass-input" value={formData.rank} onChange={(e) => setFormData({ ...formData, rank: parseInt(e.target.value) })}>
+                                        <option value={1}>1st - Champion</option>
+                                        <option value={2}>2nd - Runner Up</option>
+                                        <option value={3}>3rd - Second Runner Up</option>
                                     </Form.Select>
                                 </Form.Group>
                             </Col>
                             <Col md={6}>
-                                <Form.Group className="mb-3">
-                                    <Form.Label className="fw-bold text-muted small">Prize</Form.Label>
-                                    <Form.Control type="text" value={formData.prize} onChange={(e) => setFormData({ ...formData, prize: e.target.value })} />
+                                <Form.Group className="mb-4">
+                                    <Form.Label>Bounty (Prize)</Form.Label>
+                                    <Form.Control className="glass-input" type="text" placeholder="e.g. $1000 + Trophy" value={formData.prize} onChange={(e) => setFormData({ ...formData, prize: e.target.value })} />
                                 </Form.Group>
                             </Col>
                         </Row>
-                        <Form.Group className="mb-3">
-                            <Form.Label className="fw-bold text-muted small">Winner Type</Form.Label>
-                            <div className="d-flex gap-3 mb-2">
-                                <Form.Check type="radio" label="Group" name="winnerType" checked={!!formData.group} onChange={() => setFormData({ ...formData, participant: '', group: 'placeholder' })} />
-                                <Form.Check type="radio" label="Individual" name="winnerType" checked={!!formData.participant} onChange={() => setFormData({ ...formData, group: '', participant: 'placeholder' })} />
+                        <Form.Group className="mb-4">
+                            <Form.Label>Victor Type</Form.Label>
+                            <div className="d-flex gap-4 p-3 rounded-3 bg-white bg-opacity-5 border border-white border-opacity-10 mb-3">
+                                <Form.Check type="radio" label="Force (Group)" name="winnerType" checked={!!formData.group} onChange={() => setFormData({ ...formData, participant: '', group: 'placeholder' })} className="custom-check" />
+                                <Form.Check type="radio" label="Agent (Individual)" name="winnerType" checked={!!formData.participant} onChange={() => setFormData({ ...formData, group: '', participant: 'placeholder' })} className="custom-check" />
                             </div>
                             {formData.group !== '' && (
-                                <Form.Select value={formData.group === 'placeholder' ? '' : formData.group} onChange={(e) => setFormData({ ...formData, group: e.target.value })}>
-                                    <option value="">Select Group</option>
+                                <Form.Select className="glass-input" value={formData.group === 'placeholder' ? '' : formData.group} onChange={(e) => setFormData({ ...formData, group: e.target.value })}>
+                                    <option value="">Identify Tactical Group</option>
                                     {groups.map(g => <option key={g._id} value={g._id}>{g.name}</option>)}
                                 </Form.Select>
                             )}
                             {formData.participant !== '' && (
-                                <Form.Select value={formData.participant === 'placeholder' ? '' : formData.participant} onChange={(e) => setFormData({ ...formData, participant: e.target.value })}>
-                                    <option value="">Select Participant</option>
-                                    {participants.map(p => <option key={p._id} value={p._id}>{p.name}</option>)}
+                                <Form.Select className="glass-input" value={formData.participant === 'placeholder' ? '' : formData.participant} onChange={(e) => setFormData({ ...formData, participant: e.target.value })}>
+                                    <option value="">Identify Individual Agent</option>
+                                    {participants.map(p => <option key={p._id} value={p._id}>{p.fullName || p.name}</option>)}
                                 </Form.Select>
                             )}
                         </Form.Group>
                     </Form>
                 </Modal.Body>
-                <Modal.Footer className="border-0">
-                    <Button variant="light" onClick={() => setShowModal(false)}>Cancel</Button>
-                    <Button variant="primary" className="fw-bold px-4" onClick={handleSave}>{editMode ? 'UPDATE' : 'DECLARE'}</Button>
+                <Modal.Footer className="border-top border-white border-opacity-10 p-4">
+                    <Button variant="transparent" className="text-muted fw-bold" onClick={() => setShowModal(false)}>ABORT</Button>
+                    <Button className="btn-primary px-4 fw-bold" onClick={handleSave}>{editMode ? 'UPDATE RECORD' : 'CONFIRM VICTORY'}</Button>
                 </Modal.Footer>
             </Modal>
+
         </Container>
     );
 };
